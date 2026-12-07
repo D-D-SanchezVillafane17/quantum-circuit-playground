@@ -1,0 +1,5 @@
+# Dependencias de ejecución (imagen Docker de producción)
+fastapi==0.165.2
+uvicorn==0.56.0
+pydantic==2.14.4
+numpy==2.5.5

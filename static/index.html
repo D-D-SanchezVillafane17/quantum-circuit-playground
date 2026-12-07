@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulador interactivo de circuitos cuánticos de 1 a 4 qubits: vector de estado, probabilidades y esfera de Bloch.">
+  <meta name="color-scheme" content="dark">
+  <title>Quantum Circuit Playground</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%235ee7ff' stroke-width='2'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='4.5' fill='none' stroke='%235ee7ff' stroke-width='1.2'/%3E%3Cline x1='16' y1='16' x2='23' y2='7' stroke='%23e76624' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="13"></circle>
+        <ellipse cx="16" cy="16" rx="13" ry="4.5"></ellipse>
+        <line x1="16" y1="16" x2="23" y2="7"></line>
+      </svg>
+      <div>
+        <h1>Quantum Circuit Playground</h1>
+        <p class="tagline">Simulador de vector de estado · hasta 4 qubits</p>
+      </div>
+    </div>
+    <div class="status" id="api-status" role="status" aria-live="polite">
+      <span class="status-dot"></span><span class="status-text">Conectando…</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel sidebar" aria-labelledby="presets-title">
+      <h2 id="presets-title">Circuitos de ejemplo</h2>
+      <div class="preset-list" id="preset-list" role="list"></div>
+      <article class="explanation" id="preset-explanation" hidden>
+        <h3 id="explanation-title"></h3>
+        <p class="expected">Estado esperado: <code id="explanation-expected"></code></p>
+        <p id="explanation-text"></p>
+      </article>
+
+      <section class="help" aria-labelledby="help-title">
+        <h2 id="help-title">Cómo se usa</h2>
+        <ul>
+          <li>Elige una puerta en la paleta y haz clic en una celda del circuito.</li>
+          <li><strong>CNOT / SWAP:</strong> clic en el qubit de control (o primero) y luego en el target de la misma columna.</li>
+          <li>Clic sobre una puerta con la goma, o clic derecho, para borrarla.</li>
+          <li><kbd>Esc</kbd> cancela una puerta de dos qubits a medio colocar.</li>
+          <li>Arrastra una esfera de Bloch para girar la vista.</li>
+        </ul>
+        <p class="convention">Convención: q0 es el bit más significativo, <code>|q0 q1 … qn⟩</code>.</p>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <section class="panel" aria-labelledby="circuit-title">
+        <div class="panel-head">
+          <h2 id="circuit-title">Circuito</h2>
+          <div class="controls">
+            <label>Qubits
+              <select id="num-qubits">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+            <label>Pasos
+              <input id="num-steps" type="number" min="1" max="20" value="8" inputmode="numeric">
+            </label>
+            <button type="button" class="btn ghost" id="clear-circuit">Limpiar</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="palette" id="gate-palette" role="radiogroup" aria-label="Paleta de puertas"></div>
+          <div class="theta-control" id="theta-control">
+            <label for="theta-input">θ</label>
+            <input id="theta-range" type="range" min="-360" max="360" step="5" value="90" aria-label="Ángulo θ (deslizador)">
+            <input id="theta-input" type="number" min="-720" max="720" step="any" value="90" aria-describedby="theta-unit">
+            <span id="theta-unit" class="unit">grados</span>
+          </div>
+        </div>
+
+        <div class="circuit-scroller">
+          <svg id="circuit" class="circuit" role="group" aria-label="Editor de circuito"></svg>
+        </div>
+        <p class="hint" id="circuit-hint" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="state-title">
+        <div class="panel-head">
+          <h2 id="state-title">Vector de estado</h2>
+        </div>
+        <p class="dirac" id="dirac" aria-live="polite">|ψ⟩ = |00⟩</p>
+        <p class="error" id="sim-error" role="alert" hidden></p>
+      </section>
+
+      <div class="results-grid">
+        <section class="panel" aria-labelledby="probs-title">
+          <div class="panel-head">
+            <h2 id="probs-title">Probabilidades de medición</h2>
+            <form class="controls" id="measure-form">
+              <label>Disparos
+                <input id="shots" type="number" min="1" max="100000" value="1024" inputmode="numeric">
+              </label>
+              <label>Semilla
+                <input id="seed" type="number" min="0" max="4294967295" placeholder="aleatoria" inputmode="numeric">
+              </label>
+              <button type="submit" class="btn primary" id="measure-btn">Simular medición</button>
+            </form>
+          </div>
+          <div class="chart-wrap">
+            <div class="legend" id="hist-legend"></div>
+            <svg id="histogram" class="histogram" role="img" aria-label="Histograma de probabilidades"></svg>
+            <div class="tooltip" id="hist-tooltip" role="tooltip" hidden></div>
+          </div>
+          <div class="collapse" id="collapse-info" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="panel" aria-labelledby="bloch-title">
+          <div class="panel-head">
+            <h2 id="bloch-title">Esferas de Bloch</h2>
+            <button type="button" class="btn ghost small" id="reset-view">Restablecer vista</button>
+          </div>
+          <div class="bloch-grid" id="bloch-grid"></div>
+          <p class="note">Calculadas a partir de la matriz de densidad reducida ρᵢ = Tr<sub>resto</sub>|ψ⟩⟨ψ|. Un vector más corto que 1 indica entrelazamiento con otros qubits.</p>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="amps-title">
+        <div class="panel-head">
+          <h2 id="amps-title">Amplitudes</h2>
+          <label class="check"><input type="checkbox" id="hide-zero" checked> Ocultar amplitudes nulas</label>
+        </div>
+        <div class="table-scroller">
+          <table class="amps">
+            <thead>
+              <tr>
+                <th scope="col">Base</th>
+                <th scope="col">Amplitud α</th>
+                <th scope="col">|α|</th>
+                <th scope="col">Fase arg(α)</th>
+                <th scope="col">P = |α|²</th>
+              </tr>
+            </thead>
+            <tbody id="amps-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Quantum Circuit Playground · FastAPI + NumPy · <a href="/docs">API</a>
+  </footer>
+</body>
+</html>

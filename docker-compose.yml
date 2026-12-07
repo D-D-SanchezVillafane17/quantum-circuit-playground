@@ -1,0 +1,41 @@
+services:
+  quantum-playground:
+    build:
+      context: .
+      target: runtime
+    image: quantum-circuit-playground:1.0.0
+    container_name: quantum-circuit-playground
+    restart: unless-stopped
+    ports:
+      - "${QCP_PORT:-8000}:8000"
+    environment:
+      PORT: "8000"
+      WEB_CONCURRENCY: "2"
+      QCP_ENABLE_DOCS: "true"
+      QCP_MAX_BODY_BYTES: "65536"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+        reservations:
+          memory: 64M
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).status == 200 else 1)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

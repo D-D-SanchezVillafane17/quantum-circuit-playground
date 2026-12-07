@@ -1,4 +1,4 @@
-﻿name: CI - Quantum Circuit Playground
+name: CI - Quantum Circuit Playground
 
 on:
   push:
